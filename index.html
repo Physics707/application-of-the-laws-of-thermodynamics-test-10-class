@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ru" x-data="quizApp()" x-init="init()">
+<head>
+  <meta charset="UTF-8">
+  <title>Тест: Применение законов термодинамики к изопроцессам (10 класс)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Alpine.js -->
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+  <style>
+    :root {
+      --bg-main: #020617;
+      --bg-card: #02091a;
+      --accent: #22d3ee;
+      --accent-soft: rgba(34, 211, 238, 0.3);
+      --accent-strong: rgba(56, 189, 248, 0.9);
+      --neon-shadow: 0 0 12px rgba(34,211,238,0.9), 0 0 28px rgba(56,189,248,0.7);
+      --error: #fb7185;
+      --text-main: #e5e7eb;
+      --text-muted: #9ca3af;
+    }
+
+    @keyframes neonPulse {
+      0% { box-shadow: 0 0 4px rgba(56,189,248,0.3); }
+      50% { box-shadow: 0 0 12px rgba(56,189,248,0.8); }
+      100% { box-shadow: 0 0 4px rgba(56,189,248,0.3); }
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui;
+      background: radial-gradient(circle at top, #0ea5e9 0, #020617 45%, #000 100%);
+      min-height: 100vh;
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .card {
+      background: rgba(2,8,23,0.75);
+      border-radius: 20px;
+      padding: 22px;
+      border: 1px solid rgba(148,163,184,0.25);
+      box-shadow: 0 0 40px rgba(0,0,0,0.6);
+      backdrop-filter: blur(14px);
+    }
+
+    h1 {
+      font-size: 1.35rem;
+      margin: 0 0 4px;
+      color: #e0f2fe;
+      text-shadow: 0 0 14px rgba(56,189,248,0.9);
+    }
+
+    .subtitle {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    select,
+    input[type="text"] {
+      width: 100%;
+      border-radius: 999px;
+      border: 1px solid rgba(148,163,184,0.6);
+      background: rgba(15,23,42,0.9);
+      padding: 11px 15px;
+      font-size: 0.92rem;
+      color: var(--text-main);
+      transition: 0.25s;
+    }
+
+    select:focus,
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: var(--neon-shadow);
+    }
+
+    .btn {
+      border-radius: 999px;
+      padding: 11px 20px;
+      border: 1px solid rgba(148,163,184,0.5);
+      background: #020617;
+      color: #e2e8f0;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: 0.25s;
+    }
+
+    .btn.glow {
+      background: #0ea5e9;
+      color: #fff;
+      box-shadow: var(--neon-shadow);
+      animation: neonPulse 1.9s infinite;
+    }
+
+    .btn-disabled {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    .option {
+      padding: 12px 14px;
+      background: rgba(2,12,24,0.65);
+      border-radius: 16px;
+      border: 1px solid rgba(148,163,184,0.4);
+      cursor: pointer;
+      transition: 0.25s;
+      margin-top: 8px;
+    }
+
+    .option:hover {
+      border-color: #38bdf8;
+    }
+
+    .option-selected {
+      border-color: var(--accent);
+      background: rgba(14,165,233,0.18);
+      box-shadow: var(--neon-shadow);
+      animation: neonPulse 1.9s infinite;
+    }
+
+    .timer-bar {
+      height: 6px;
+      background: linear-gradient(90deg, #22c55e, #facc15, #fb923c, #ef4444);
+      border-radius: 999px;
+      transition: 0.95s linear;
+      margin-bottom: 10px;
+    }
+
+    .score {
+      font-size: 1.3rem;
+      font-weight: bold;
+      color: #86efac;
+      text-shadow: 0 0 14px #22c55e;
+    }
+  </style>
+</head>
+
+<body>
+<div class="app-shell">
+
+  <!-- ШАПКА -->
+  <div class="card">
+    <h1>Учитель физики: Кунгозин Даулет Багдашұлы</h1>
+    <div class="subtitle">Тест по теме «Применение законов термодинамики к изопроцессам», 10 класс</div>
+  </div>
+
+  <!-- ЭКРАН 1 -->
+  <div class="card" x-show="stage === 'start'">
+    <h2>Введите данные</h2>
+
+    <label>ФИ учащегося</label>
+    <input type="text" x-model.trim="studentName" placeholder="Фамилия Имя">
+
+    <label>Класс</label>
+    <select x-model="studentGrade">
+      <option value="">Выберите класс</option>
+      <option>10Б</option>
+      <option>10Г</option>
+      <option>10Д</option>
+    </select>
+
+    <label>Вариант</label>
+    <select x-model="variant">
+      <option value="1">Вариант 1</option>
+      <option value="2">Вариант 2</option>
+    </select>
+
+    <button class="btn"
+            :class="canGoToDisclaimer ? 'glow' : 'btn-disabled'"
+            :disabled="!canGoToDisclaimer"
+            @click="goToDisclaimer">
+      Далее →
+    </button>
+  </div>
+
+  <!-- ЭКРАН 2 -->
+  <div class="card" x-show="stage === 'disclaimer'">
+    <h2>Правила теста</h2>
+
+    <ul>
+      <li>1,5 минуты на каждый вопрос</li>
+      <li>Кнопка «Далее» активна только после выбора ответа</li>
+      <li>Назад возвращаться нельзя</li>
+      <li>Сворачивание вкладки / окна = автоматическое завершение теста</li>
+      <li>Правильные ответы не показываются</li>
+    </ul>
+
+    <button class="btn glow" @click="startQuiz">Начать тест</button>
+  </div>
+
+  <!-- ЭКРАН 3 -->
+  <div class="card" x-show="stage === 'quiz'">
+    <h2>
+      Вопрос <span x-text="currentIndex + 1"></span> /
+      <span x-text="questions.length"></span>
+    </h2>
+
+    <div class="timer-bar" :style="`width:${(timer/questionTime)*100}%`"></div>
+
+    <p x-text="currentQuestion.text"></p>
+
+    <template x-for="(opt,i) in currentQuestion.options" :key="i">
+      <div class="option"
+           :class="selectedOption === i ? 'option-selected' : ''"
+           @click="selectOption(i)">
+        <strong x-text="String.fromCharCode(65+i) + ')'"></strong> 
+        <span x-text="opt"></span>
+      </div>
+    </template>
+
+    <button class="btn"
+            :class="selectedOption !== null ? 'glow' : 'btn-disabled'"
+            :disabled="selectedOption === null"
+            @click="nextQuestion">
+      Далее →
+    </button>
+  </div>
+
+  <!-- ЭКРАН 4 -->
+  <div class="card" x-show="stage === 'result'">
+    <h2>Результаты</h2>
+
+    <p><strong>ФИ:</strong> <span x-text="studentName"></span></p>
+    <p><strong>Класс:</strong> <span x-text="studentGrade"></span></p>
+    <p><strong>Вариант:</strong> <span x-text="variant"></span></p>
+
+    <p class="score">
+      Баллы: <span x-text="score"></span> / <span x-text="questions.length"></span>
+    </p>
+
+    <template x-if="cheatFinished">
+      <p style="color:#fb7185;text-shadow:0 0 8px #fb7185;">
+        Тест завершён системой античитинга.
+      </p>
+    </template>
+  </div>
+
+</div>
+
+<script>
+function quizApp() {
+  return {
+    stage: 'start',
+    studentName: '',
+    studentGrade: '',
+    variant: '1',
+    questions: [],
+    currentIndex: 0,
+    selectedOption: null,
+    score: 0,
+
+    questionTime: 90,
+    timer: 90,
+    timerId: null,
+
+    cheatFinished: false,
+    antiCheatEnabled: true,
+
+    init() {
+      window.addEventListener('blur', () => {
+        if (this.antiCheatEnabled) this.triggerCheatFinish();
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && this.antiCheatEnabled) this.triggerCheatFinish();
+      });
+    },
+
+    // 👇 ЭТОГО НЕ ХВАТАЛО — getter currentQuestion
+    get currentQuestion() {
+      return this.questions[this.currentIndex] || { text: '', options: [] };
+    },
+
+    get canGoToDisclaimer() {
+      return this.studentName.trim() !== '' && this.studentGrade !== '';
+    },
+
+    goToDisclaimer() {
+      this.stage = 'disclaimer';
+    },
+
+    startQuiz() {
+      this.buildQuestions();
+      this.stage = 'quiz';
+      this.currentIndex = 0;
+      this.score = 0;
+      this.cheatFinished = false;
+      this.startTimer();
+    },
+
+    buildQuestions() {
+      const v1 = [
+        {text:'1. Формулировка первого закона термодинамики:', options:['ΔU = Q + A','Q = ΔU + A','Q = A − ΔU','ΔU = Q − A'], correct:1},
+        {text:'2. Для изохорного процесса (V = const):', options:['Qᵥ = ΔU','Qᵥ = ΔU + A','Qᵥ = 0, A = ΔU','Qᵥ = −ΔU'], correct:0},
+        {text:'3. Для изобарного процесса (p = const):', options:['Qₚ = ΔU','Qₚ = ΔU + A','Qₚ = A','Qₚ = 0'], correct:1},
+        {text:'4. В изотермическом процессе ΔU:', options:['ΔU > 0','ΔU < 0','ΔU = 0','Зависит от пути'], correct:2},
+        {text:'5. Изотермический процесс описывается:', options:['Qₜ = ΔU','Qₜ = A','Qₜ = 0','Qₜ = ΔU + A'], correct:1},
+        {text:'6. В адиабатном процессе Q = 0, значит:', options:['ΔU = A','ΔU = 0','ΔU = −A','ΔU = A − Q'], correct:2},
+        {text:'7. Уравнение Пуассона:', options:['pV = const','pVᵞ = const','p/T = const','V/T = const'], correct:1},
+        {text:'8. В формуле cᵥ = i/2 · R/M параметр i — это:', options:['Количество молей','Степени свободы','Количество частиц','pV/T'], correct:1},
+        {text:'9. Формула Майера:', options:['Cₘₚ = Cₘᵥ','Cₘₚ = Cₘᵥ − R','Cₘₚ = Cₘᵥ + R','Cₘᵥ = Cₘₚ + R'], correct:2},
+        {text:'10. Вечный двигатель 1 рода невозможен, потому что:', options:['Запрещён законом Кулона','Нарушает 1-й закон термодинамики','Требует сверхпроводников','Работает только при 0 K'], correct:1},
+      ];
+
+      const v2 = [
+        {text:'1. Баланс энергии газа:', options:['Q = A','Q = ΔU + A','ΔU = 0','A = const'], correct:1},
+        {text:'2. В каком процессе Qᵥ = ΔU?', options:['Изобарный','Изотермический','Адиабатный','Изохорный'], correct:3},
+        {text:'3. При нагревании газа при V = const внутренняя энергия:', options:['Увеличивается','Не изменяется','Уменьшается','Не определить'], correct:0},
+        {text:'4. p = const на диаграмме — это:', options:['Горизонтальная линия','Вертикальная линия','Любая кривая','Замкнутая линия'], correct:0},
+        {text:'5. Где Q = 0?', options:['Изохорный','Изотермический','Адиабатный','Изобарный'], correct:2},
+        {text:'6. В адиабате ΔU < 0. Работа:', options:['A = 0','A < 0','A = −ΔU > 0','Не определить'], correct:2},
+        {text:'7. Cₘᵥ — это:', options:['Теплоёмкость 1 кг','1 моль при V=const','1 моль при p=const','Система'], correct:1},
+        {text:'8. Молярная теплоёмкость при p = const:', options:['R·i/2','R·(i/2+1)','R/i','R·(i−1)'], correct:1},
+        {text:'9. γ в уравнении Пуассона:', options:['Количество вещества','Сжатие твёрдого тела','Связь p и V','Равно 0'], correct:2},
+        {text:'10. Вывод 1 закона для двигателя:', options:['Работа без Q возможна','U не изменяется','Работа только за счёт Q или уменьшения U','Не относится'], correct:2},
+      ];
+
+      this.questions = this.variant === '1' ? v1 : v2;
+    },
+
+    startTimer() {
+      this.timer = this.questionTime;
+      this.selectedOption = null;
+
+      this.timerId = setInterval(() => {
+        if (this.stage !== 'quiz') return;
+        this.timer--;
+        if (this.timer <= 0) {
+          clearInterval(this.timerId);
+          this.nextQuestionAuto();
+        }
+      }, 1000);
+    },
+
+    nextQuestionAuto() {
+      if (this.currentIndex === this.questions.length - 1) {
+        this.finishTest();
+      } else {
+        this.currentIndex++;
+        this.startTimer();
+      }
+    },
+
+    selectOption(i) {
+      this.selectedOption = i;
+    },
+
+    nextQuestion() {
+      if (this.selectedOption === this.currentQuestion.correct) {
+        this.score++;
+      }
+
+      if (this.currentIndex === this.questions.length - 1) {
+        this.finishTest();
+      } else {
+        this.currentIndex++;
+        this.startTimer();
+      }
+    },
+
+    finishTest() {
+      clearInterval(this.timerId);
+      this.stage = 'result';
+      this.antiCheatEnabled = false;
+    },
+
+    triggerCheatFinish() {
+      if (this.stage === 'quiz') {
+        this.cheatFinished = true;
+        this.finishTest();
+      }
+    }
+  }
+}
+</script>
+
+</body>
+</html>
